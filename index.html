@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eventeny Account Setup (Updated)</title>
+    <title>Eventeny Account Setup (Updated Image)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -90,15 +90,14 @@
                      <img x-show="step === 2" src="https://api.iconify.design/noto:envelope.svg" class="w-full h-full drop-shadow-xl" alt="Verify Email">
                      <img x-show="step === 3" src="https://api.iconify.design/noto:office-building.svg" class="w-full h-full drop-shadow-xl" alt="Business Info">
                      <img x-show="step === 4" src="https://api.iconify.design/noto:money-bag.svg" class="w-full h-full drop-shadow-xl" alt="Pricing">
-                     <img x-show="step >= 5" src="https://api.iconify.design/noto:rocket.svg" class="w-full h-full drop-shadow-xl" alt="Launch">
+                     
+                     <img x-show="step === 5" src="https://api.iconify.design/noto:busts-in-silhouette.svg" class="w-full h-full drop-shadow-xl" alt="Teamwork">
+                     
+                     <img x-show="step >= 6" src="https://api.iconify.design/noto:rocket.svg" class="w-full h-full drop-shadow-xl" alt="Launch">
                 </div>
 
                 <h2 class="text-3xl font-bold text-slate-800 mb-4" x-text="sidebarContent[Math.min(step-1, 5)].title"></h2>
                 <p class="text-slate-600 text-lg leading-relaxed" x-text="sidebarContent[Math.min(step-1, 5)].desc"></p>
-                
-                <!--<div class="mt-12 flex items-center justify-center gap-2 text-slate-400 text-sm">
-                    <span class="material-icons text-base">lock</span> Secure 256-bit Encryption
-                </div>-->
             </div>
         </aside>
 
