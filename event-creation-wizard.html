@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventeny Smart Onboarding Prototype (Final + Skips)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f5f5f5; }
+        /* Eventeny Brand Colors */
+        .bg-ev-teal { background-color: #00b8b0; }
+        .text-ev-teal { color: #00b8b0; }
+        .border-ev-teal { border-color: #00b8b0; }
+        .bg-ev-orange { background-color: #ff6f3c; }
+        .text-ev-orange { color: #ff6f3c; }
+        
+        /* Material Design Shadows & Transitions */
+        .card { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); transition: all 0.3s ease; }
+        .btn-primary { background-color: #00b8b0; color: white; padding: 0.5rem 1.5rem; border-radius: 0.25rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; transition: background-color 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .btn-primary:hover { background-color: #009e97; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .btn-secondary { background-color: white; color: #00b8b0; border: 1px solid #00b8b0; padding: 0.5rem 1.5rem; border-radius: 0.25rem; font-weight: 500; text-transform: uppercase; }
+        .btn-secondary:hover { background-color: #e0f2f1; }
+        
+        /* Animations */
+        [x-cloak] { display: none !important; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body x-data="onboardingApp()">
+
+    <div class="bg-white shadow-md h-16 flex items-center px-6 fixed w-full z-50">
+        <div class="flex items-center">
+            <img src="Eventeny_logo_teal.png" alt="Eventeny Logo" class="h-10 w-auto">
+        </div>
+        <div class="ml-auto flex items-center space-x-4">
+            <div class="text-sm text-gray-500">Setup Progress: <span x-text="calculateProgress() + '%'"></span></div>
+            <div class="w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div class="h-full bg-ev-orange transition-all duration-500" :style="'width: ' + calculateProgress() + '%'"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex pt-16 h-screen">
+        
+        <div class="w-64 bg-white shadow-lg hidden md:block overflow-y-auto z-40">
+            <div class="p-4">
+                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Onboarding Steps</h3>
+                <nav class="space-y-2">
+                    <template x-for="(step, index) in steps" :key="index">
+                        <button 
+                            @click="currentStep = index"
+                            :class="{'bg-ev-teal text-white shadow-md': currentStep === index, 'text-gray-600 hover:bg-gray-100': currentStep !== index}"
+                            class="w-full flex items-center p-3 text-sm font-medium rounded transition-colors duration-200 text-left">
+                            <span class="material-icons text-lg mr-3" x-text="step.icon"></span>
+                            <span x-text="step.label"></span>
+                            <span x-show="step.completed" class="material-icons text-sm ml-auto text-green-400 bg-white rounded-full">check_circle</span>
+                        </button>
+                    </template>
+                </nav>
+            </div>
+        </div>
+
+        <div class="flex-1 p-8 overflow-y-auto">
+            <div class="max-w-6xl mx-auto"> <div x-show="currentStep === 0" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <div class="text-center mb-10">
+                        <h1 class="text-3xl font-bold text-gray-800">Welcome to Eventeny!</h1>
+                        <p class="text-gray-500 mt-2">Let's get your account set up correctly from the start.</p>
+                    </div>
+
+                    <div class="card bg-white p-8 rounded-lg mb-6">
+                        <h2 class="text-xl font-bold mb-4 flex items-center">
+                            <span class="material-icons text-ev-teal mr-2">person_outline</span>
+                            I am primarily...
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <button @click="role = 'organizer'; completeStep(0)" 
+                                :class="{'border-ev-teal ring-2 ring-ev-teal ring-opacity-50': role === 'organizer'}"
+                                class="border-2 border-gray-200 rounded-lg p-6 hover:border-ev-teal transition-all text-left flex flex-col items-center justify-center h-48 group">
+                                <span class="material-icons text-5xl text-gray-400 group-hover:text-ev-teal mb-3">campaign</span>
+                                <span class="font-bold text-lg text-gray-700">An Event Organizer</span>
+                                <span class="text-sm text-gray-500 text-center mt-2">I plan events and manage vendors/volunteers.</span>
+                            </button>
+                            
+                            <button @click="showAveWarning = true" class="border-2 border-gray-200 rounded-lg p-6 hover:border-gray-400 transition-all text-left flex flex-col items-center justify-center h-48 group">
+                                <span class="material-icons text-5xl text-gray-400 group-hover:text-gray-600 mb-3">storefront</span>
+                                <span class="font-bold text-lg text-gray-700">A Vendor / Artist</span>
+                                <span class="text-sm text-gray-500 text-center mt-2">I want to apply to an event.</span>
+                            </button>
+                        </div>
+                        
+                        <div x-show="showAveWarning" class="mt-4 p-4 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-700">
+                            <p class="font-bold">Wait!</p>
+                            <p>You are about to create an Organizer dashboard. If you just want to apply to an event, please visit the event's page directly. You do not need to set up an organization.</p>
+                            <button @click="showAveWarning = false" class="text-sm underline mt-2">Dismiss</button>
+                        </div>
+                    </div>
+
+                    <div class="card bg-white p-8 rounded-lg" x-show="role === 'organizer'">
+                        <h2 class="text-xl font-bold mb-4">Organization Details</h2>
+                        <p class="text-sm text-gray-500 mb-6 bg-blue-50 p-3 rounded border border-blue-100 flex items-start">
+                            <span class="material-icons text-blue-400 text-sm mr-2 mt-0.5">info</span>
+                            This is your public business identity (e.g., "Main Street Arts Non-Profit").
+                        </p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Organization Name</label>
+                                <input type="text" class="w-full border-gray-300 border rounded-md p-2 focus:ring-ev-teal focus:border-ev-teal" placeholder="e.g. City Festivals Inc.">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Organization Email</label>
+                                <input type="email" class="w-full border-gray-300 border rounded-md p-2 focus:ring-ev-teal focus:border-ev-teal" placeholder="admin@cityfestivals.com">
+                                <p class="text-xs text-gray-500 mt-1 flex items-center">
+                                    <span class="material-icons text-xs mr-1 text-gray-400">email</span>
+                                    This email will be used as the primary contact email for this event.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="mt-8 flex justify-end">
+                            <button @click="nextStep()" class="btn-primary flex items-center">
+                                Next Step <span class="material-icons ml-2">arrow_forward</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 1" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <div class="flex items-center justify-between">
+                        <h1 class="text-2xl font-bold text-gray-800">Create Your Event</h1>
+                        <span class="bg-ev-teal text-white text-xs px-2 py-1 rounded flex items-center">
+                            <span class="material-icons text-sm mr-1">auto_awesome</span> Powered by evCopilot
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 card bg-white p-6 rounded-lg h-fit">
+                            <h3 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">General Info</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">Event Name</label>
+                                    <input x-model="eventData.name" type="text" class="w-full border rounded p-2 mt-1" placeholder="Summer Jazz Festival">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Event Type</label>
+                                        <select class="w-full border rounded p-2 mt-1 bg-white">
+                                            <option>Festival / Fair</option>
+                                            <option>Farmers Market</option>
+                                            <option>Conference</option>
+                                            <option>Convention</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Venue Type</label>
+                                        <select class="w-full border rounded p-2 mt-1 bg-white">
+                                            <option>Outdoors</option>
+                                            <option>Indoors</option>
+                                            <option>Hybrid</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 flex justify-between">
+                                        Description 
+                                        <button @click="generateDescription()" class="text-xs text-ev-teal font-bold flex items-center hover:underline">
+                                            <span class="material-icons text-xs mr-1">auto_awesome</span> Auto-Generate
+                                        </button>
+                                    </label>
+                                    <textarea x-model="eventData.description" rows="3" class="w-full border rounded p-2 mt-1 text-sm text-gray-600" placeholder="Enter basic details and let AI do the rest..."></textarea>
+                                </div>
+                            </div>
+
+                            <h3 class="text-lg font-bold text-gray-700 mt-8 mb-4 border-b pb-2">Location & Date</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">Address / Location Name</label>
+                                    <input x-model="eventData.location" type="text" class="w-full border rounded p-2 mt-1" placeholder="e.g. Central Park or 123 Main St">
+                                </div>
+                                <div class="grid grid-cols-3 gap-4">
+                                    <div class="col-span-1">
+                                        <label class="block text-sm font-medium text-gray-700">City</label>
+                                        <input type="text" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                    <div class="col-span-1">
+                                        <label class="block text-sm font-medium text-gray-700">State</label>
+                                        <input type="text" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                    <div class="col-span-1">
+                                        <label class="block text-sm font-medium text-gray-700">Zip</label>
+                                        <input type="text" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Start Date</label>
+                                        <input type="date" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">End Date</label>
+                                        <input type="date" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Start Time</label>
+                                        <input type="time" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">End Time</label>
+                                        <input type="time" class="w-full border rounded p-2 mt-1">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">Timezone</label>
+                                        <select class="w-full border rounded p-2 mt-1 bg-white text-sm">
+                                            <option>Eastern (EST)</option>
+                                            <option>Central (CST)</option>
+                                            <option>Pacific (PST)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 flex justify-end">
+                                <button @click="completeStep(1); nextStep()" class="btn-primary">NEXT</button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="card bg-white p-4 rounded-lg border-l-4 border-blue-500">
+                                <label class="block text-sm font-bold text-gray-700 mb-2 flex items-center">
+                                    <span class="material-icons text-sm mr-1 text-blue-500">history</span>
+                                    Clone Existing Event
+                                </label>
+                                <p class="text-xs text-gray-500 mb-2">Copy settings from a past event.</p>
+                                <select x-model="selectedCloneEvent" class="w-full border rounded p-2 bg-gray-50 text-sm">
+                                    <option value="">Select past event...</option>
+                                    <template x-for="event in pastEvents">
+                                        <option :value="event" x-text="event"></option>
+                                    </template>
+                                </select>
+                                <div x-show="selectedCloneEvent" class="mt-2 text-xs text-green-600 font-bold fade-in">
+                                    ✓ Settings loaded
+                                </div>
+                            </div>
+
+                             <div class="card bg-white p-4 rounded-lg">
+                                <label class="block text-sm font-bold text-gray-700 mb-2">Cover Image</label>
+                                <div class="border-2 border-dashed border-gray-300 rounded p-6 flex flex-col items-center justify-center text-center hover:bg-gray-50 cursor-pointer">
+                                    <span class="material-icons text-gray-400">add_photo_alternate</span>
+                                    <span class="text-xs text-gray-500 mt-1">Upload 1920x1080</span>
+                                </div>
+                            </div>
+
+                            <div class="card bg-gray-50 border border-gray-200 rounded-lg p-4 flex flex-col items-center justify-center relative overflow-hidden">
+                                <div class="absolute top-0 left-0 bg-gray-200 text-gray-500 text-xs px-2 py-1 rounded-br z-10">Landing Page Preview</div>
+                                <div class="bg-white shadow-xl w-full h-64 mt-4 rounded border border-gray-200 overflow-hidden flex flex-col">
+                                    <div class="h-24 bg-gray-300 w-full flex items-center justify-center relative">
+                                        <span class="material-icons text-gray-400 text-4xl">image</span>
+                                        <div class="absolute bottom-2 left-2 bg-white px-2 py-1 rounded text-xs font-bold shadow" x-text="eventData.name || 'Event Name'"></div>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="text-xs text-gray-500 mb-1" x-text="eventData.location || 'Location'"></div>
+                                        <div class="text-xs text-gray-800 leading-snug" x-text="eventData.description.substring(0, 100) + '...'"></div>
+                                        <div class="mt-4 flex space-x-2">
+                                            <div class="h-6 w-16 bg-ev-orange rounded"></div>
+                                            <div class="h-6 w-16 bg-gray-200 rounded"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-center text-gray-400 mt-2">This is what the public sees.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 2" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <div class="flex items-center justify-between">
+                        <h1 class="text-2xl font-bold text-gray-800">Team & Permissions</h1>
+                    </div>
+                    <p class="text-gray-500">Invite your staff and assign specific roles to manage different aspects of your event.</p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 space-y-6">
+                            <div class="card bg-white p-6 rounded-lg">
+                                <h3 class="font-bold text-gray-700 mb-4">Invite New Member</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                                    <div class="md:col-span-6">
+                                        <label class="block text-xs font-medium text-gray-500 mb-1">Email Address</label>
+                                        <input x-model="newMemberEmail" type="email" class="w-full border rounded p-2" placeholder="colleague@example.com">
+                                    </div>
+                                    <div class="md:col-span-4">
+                                        <label class="block text-xs font-medium text-gray-500 mb-1">Role</label>
+                                        <select x-model="newMemberRole" class="w-full border rounded p-2 bg-white">
+                                            <option value="Admin">Admin</option>
+                                            <option value="Finance Manager">Finance Manager</option>
+                                            <option value="Volunteer Coordinator">Volunteer Coordinator</option>
+                                            <option value="Jury Manager">Jury Manager</option>
+                                            <option value="Check-in Staff">Check-in Staff</option>
+                                        </select>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <button @click="addTeamMember()" class="w-full bg-ev-teal text-white font-bold py-2 px-3 rounded hover:bg-teal-600 transition flex justify-center items-center">
+                                            <span class="material-icons text-sm mr-1">send</span> Invite
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card bg-white p-6 rounded-lg min-h-[200px]">
+                                <h3 class="font-bold text-gray-700 mb-4">Current Team</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-sm">
+                                        <thead class="bg-gray-50 text-gray-500">
+                                            <tr>
+                                                <th class="p-3">User</th>
+                                                <th class="p-3">Role</th>
+                                                <th class="p-3">Status</th>
+                                                <th class="p-3">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr class="border-b">
+                                                <td class="p-3 flex items-center">
+                                                    <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold mr-2">You</div>
+                                                    <span class="text-gray-700">Owner</span>
+                                                </td>
+                                                <td class="p-3"><span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded">Owner</span></td>
+                                                <td class="p-3 text-green-600 font-bold text-xs">Active</td>
+                                                <td class="p-3 text-gray-400 cursor-not-allowed">Manage</td>
+                                            </tr>
+                                            <template x-for="(member, index) in teamMembers" :key="index">
+                                                <tr class="border-b hover:bg-gray-50 transition">
+                                                    <td class="p-3 flex items-center">
+                                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold mr-2" x-text="member.email.charAt(0).toUpperCase()"></div>
+                                                        <span x-text="member.email"></span>
+                                                    </td>
+                                                    <td class="p-3">
+                                                        <span class="bg-blue-50 text-blue-700 text-xs px-2 py-1 rounded" x-text="member.role"></span>
+                                                    </td>
+                                                    <td class="p-3 text-orange-500 text-xs italic">Pending Invite</td>
+                                                    <td class="p-3">
+                                                        <button @click="removeTeamMember(index)" class="text-red-400 hover:text-red-600">Remove</button>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                    <div x-show="teamMembers.length === 0" class="text-center py-6 text-gray-400 italic text-sm">
+                                        No additional team members added yet.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card bg-gray-50 border border-gray-200 p-6 rounded-lg h-fit">
+                            <h3 class="font-bold text-gray-700 mb-4 flex items-center">
+                                <span class="material-icons text-gray-400 mr-2">shield</span> Role Definitions
+                            </h3>
+                            <div class="space-y-4 text-sm">
+                                <div class="border-l-2 border-red-400 pl-3">
+                                    <div class="font-bold text-gray-800">Admin</div>
+                                    <p class="text-gray-500 text-xs">Full access to financials, editing, team management, and deletion.</p>
+                                </div>
+                                <div class="border-l-2 border-green-400 pl-3">
+                                    <div class="font-bold text-gray-800">Finance Manager</div>
+                                    <p class="text-gray-500 text-xs">Can view payouts, connect Stripe, and export financial reports. Cannot edit event details.</p>
+                                </div>
+                                <div class="border-l-2 border-blue-400 pl-3">
+                                    <div class="font-bold text-gray-800">Volunteer Coordinator</div>
+                                    <p class="text-gray-500 text-xs">Access to volunteer applications and shift scheduling only.</p>
+                                </div>
+                                <div class="border-l-2 border-purple-400 pl-3">
+                                    <div class="font-bold text-gray-800">Jury Manager</div>
+                                    <p class="text-gray-500 text-xs">Can score applications and view submissions. Cannot accept/reject vendors or see financials.</p>
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-gray-200 text-xs text-gray-500 italic">
+                                    Note: Roles and permissions can be updated later in Settings.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex justify-end items-center gap-4">
+                        
+                        <button @click="completeStep(2); nextStep()" class="btn-primary">Save Team & Continue</button></div>
+                    <div class="mt-6 flex justify-end items-center gap-4">
+
+			<button @click="skipStep()" class="text-gray-400 hover:text-gray-600 text-sm font-medium">Skip for now</button>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 3" class="fade-in space-y-6" x-cloak>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                        <div class="lg:col-span-2 card bg-white p-8 rounded-lg text-center">
+                            <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="material-icons text-3xl">account_balance</span>
+                            </div>
+                            <h1 class="text-2xl font-bold mb-2">Get Paid & Publish</h1>
+                            <p class="text-gray-500 mb-8">You must connect a payout method before you can accept vendors or publish your event. We use Stripe for secure processing.</p>
+                            
+                            <div x-show="!stripeConnected" class="space-y-4">
+                                <button @click="connectStripe()" class="w-full bg-[#635BFF] text-white font-bold py-3 px-4 rounded shadow hover:bg-[#524ac9] transition flex items-center justify-center">
+                                    <span>Connect with</span> 
+                                    <span class="font-bold text-xl ml-2 italic">Stripe</span>
+                                </button>
+                                <p class="text-xs text-gray-400">You will be redirected to a secure Stripe portal.</p>
+                            </div>
+
+                            <div class="bg-yellow-50 p-4 rounded-lg flex items-start mt-6 mb-6 text-left border border-yellow-200">
+                                <span class="material-icons text-yellow-600 mr-3 mt-1">lightbulb</span>
+                                <p class="text-sm text-yellow-800">
+                                    <strong>Tip:</strong> You can skip this step now and connect it later, but you won't be able to sell tickets or charge vendors until it's set up.
+                                </p>
+                            </div>
+
+                            <div x-show="stripeConnected" class="bg-green-50 border border-green-200 rounded-lg p-6 flex flex-col items-center animate-pulse-once mt-4">
+                                <span class="material-icons text-green-500 text-5xl mb-2">check_circle</span>
+                                <h3 class="text-lg font-bold text-green-700">Stripe Connected Successfully</h3>
+                                <p class="text-sm text-green-600">Your account ID: acct_1H2j3K4...</p>
+                            </div>
+
+                            <div class="mt-8 flex justify-between items-center">
+                                <button @click="prevStep()" class="text-gray-500 font-medium">Back</button>
+                                
+                                <div class="flex items-center gap-4">
+                                    <button x-show="!stripeConnected" @click="skipStep()" class="text-gray-400 hover:text-gray-600 text-sm font-medium">Skip, I'll do this later</button>
+                                    <button @click="completeStep(3); nextStep()" :disabled="!stripeConnected" :class="{'opacity-50 cursor-not-allowed': !stripeConnected}" class="btn-primary">Continue</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-1 bg-slate-50 border border-slate-200 rounded-xl p-6">
+                            <h3 class="font-bold text-slate-700 mb-4 flex items-center">
+                                <span class="material-icons text-slate-400 mr-2">checklist</span>
+                                What you'll need:
+                            </h3>
+                            <ul class="space-y-4 text-sm text-slate-600">
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Legal Business Name</strong><br><span class="text-xs text-slate-400">As it appears on tax docs</span></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>EIN / Tax ID</strong><br><span class="text-xs text-slate-400">Or SSN for Sole Proprietors</span></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Business Address</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Bank Routing & Account #</strong><br><span class="text-xs text-slate-400">Where we send your money</span></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Representative Info</strong><br><span class="text-xs text-slate-400">Last 4 of SSN & DOB</span></span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 4" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <div class="card bg-white p-8 rounded-lg">
+                        <h1 class="text-2xl font-bold mb-4">Migration Wizard</h1>
+                        <p class="text-gray-500 mb-6">Moving from another platform? Import your lists directly into your new applications.</p>
+
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-10 flex flex-col items-center justify-center hover:bg-gray-50 transition cursor-pointer" @click="simulateUpload()">
+                            <span class="material-icons text-4xl text-gray-400 mb-2">cloud_upload</span>
+                            <span class="font-bold text-gray-600" x-text="uploadStatus"></span>
+                            <span class="text-xs text-gray-400 mt-1">Supports CSV, XLS (>100 rows supported)</span>
+                        </div>
+
+                        <div x-show="fileUploaded" class="mt-6">
+                            <h3 class="font-bold text-sm mb-2 text-gray-700">Smart Column Mapping</h3>
+                            <div class="bg-gray-50 p-4 rounded border border-gray-200 space-y-2">
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="text-gray-500">CSV Header: "Biz_Name"</span>
+                                    <span class="material-icons text-gray-400 text-xs">arrow_forward</span>
+                                    <span class="text-ev-teal font-bold bg-white px-2 py-1 rounded border shadow-sm">Business Name</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="text-gray-500">CSV Header: "Contact_Email"</span>
+                                    <span class="material-icons text-gray-400 text-xs">arrow_forward</span>
+                                    <span class="text-ev-teal font-bold bg-white px-2 py-1 rounded border shadow-sm">Email Address</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 flex justify-between">
+                            <button @click="skipStep()" class="text-gray-400 hover:text-gray-600 text-sm">Skip Migration</button>
+                            <button @click="completeStep(4); nextStep()" x-show="fileUploaded" class="btn-primary">Import Data</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 5" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <h1 class="text-2xl font-bold text-gray-800">Create Applications</h1>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <template x-for="type in appTypes">
+                            <button @click="selectedAppType = type" 
+                                :class="{'border-ev-teal bg-teal-50': selectedAppType === type}"
+                                class="border bg-white p-4 rounded-lg hover:shadow-md transition text-center">
+                                <span class="material-icons text-3xl mb-2 text-gray-600" x-text="type.icon"></span>
+                                <div class="font-bold text-sm text-gray-700" x-text="type.name"></div>
+                            </button>
+                        </template>
+                    </div>
+
+                    <div x-show="selectedAppType" class="card bg-white p-6 rounded-lg border-t-4 border-ev-teal mt-4">
+                        <h3 class="font-bold text-lg">Customize <span x-text="selectedAppType.name"></span> Application</h3>
+                        <p class="text-xs text-gray-400 mb-4">Powered by evCopilot</p>
+                        
+                        <div class="space-y-4">
+                            <label class="block text-sm font-medium text-gray-700">Tell us about your requirements:</label>
+                            <div class="flex">
+                                <input type="text" class="flex-1 border rounded-l-md p-2" placeholder="e.g. Include a $25 application fee and ask for 3 portfolio images">
+                                <button class="bg-ev-teal text-white px-4 rounded-r-md hover:bg-teal-600">
+                                    <span class="material-icons">auto_fix_high</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 flex justify-end items-center gap-4">
+                            <button @click="skipStep()" class="text-gray-400 hover:text-gray-600 text-sm font-medium">Skip for now</button>
+                            <button @click="completeStep(5); nextStep()" class="btn-primary">Create Application</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 6" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <h1 class="text-2xl font-bold text-gray-800">Event Map</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-data="{ mapType: null }">
+                        <div class="card bg-white p-6 rounded-lg h-fit">
+                            <h3 class="font-bold mb-4">Quick Setup</h3>
+                            <div class="space-y-4">
+                                <button @click="mapType = 'google'" :class="{'bg-gray-50 border-ev-teal': mapType === 'google'}" class="w-full border p-3 rounded flex items-center hover:bg-gray-50 transition">
+                                    <span class="material-icons text-blue-500 mr-3">public</span>
+                                    <div class="text-left">
+                                        <div class="font-bold text-sm">Use Google Satellite</div>
+                                    </div>
+                                </button>
+                                <button @click="mapType = 'image'" :class="{'bg-gray-50 border-ev-teal': mapType === 'image'}" class="w-full border p-3 rounded flex items-center hover:bg-gray-50 transition">
+                                    <span class="material-icons text-orange-500 mr-3">image</span>
+                                    <div class="text-left">
+                                        <div class="font-bold text-sm">Upload Image</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div x-show="mapType" class="card bg-gray-50 border border-gray-200 p-4 rounded-lg flex flex-col items-center justify-center h-64 fade-in">
+                            <template x-if="mapType === 'google'">
+                                <div class="text-center">
+                                    <span class="material-icons text-6xl text-gray-300">map</span>
+                                    <p class="text-sm text-gray-500 mt-2">Google Map Preview</p>
+                                    <p class="text-xs text-gray-400">Location: Central Park</p>
+                                </div>
+                            </template>
+                            <template x-if="mapType === 'image'">
+                                <div class="text-center">
+                                    <span class="material-icons text-6xl text-gray-300">image</span>
+                                    <p class="text-sm text-gray-500 mt-2">Image Preview</p>
+                                    <button class="text-xs text-ev-teal font-bold mt-2">Select File</button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    <div class="flex justify-end mt-4 items-center gap-4">
+                         <button @click="skipStep()" class="text-gray-400 hover:text-gray-600 text-sm font-medium">Skip for now</button>
+                         <button @click="completeStep(6); nextStep()" class="btn-primary">Save Map</button>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 7" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <h1 class="text-2xl font-bold text-gray-800">Tickets & Admission</h1>
+                    <p class="text-gray-500">Create ticket types for attendees.</p>
+                    
+                    <div class="card bg-white p-6 rounded-lg mb-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="font-bold text-lg">Ticket Types</h2>
+                            <button @click="showTicketForm = !showTicketForm" class="text-ev-teal text-sm font-bold flex items-center hover:underline">
+                                <span class="material-icons text-sm mr-1" x-text="showTicketForm ? 'remove' : 'add'"></span> 
+                                <span x-text="showTicketForm ? 'Cancel' : 'Add Ticket'"></span>
+                            </button>
+                        </div>
+
+                        <div x-show="showTicketForm" class="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg fade-in">
+                            <h3 class="font-bold text-sm text-gray-700 mb-3">New Ticket Details</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-medium text-gray-500 mb-1">Ticket Name</label>
+                                    <input x-model="newTicket.name" type="text" class="w-full border rounded p-2 text-sm" placeholder="e.g. Early Bird">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-500 mb-1">Quantity</label>
+                                    <input x-model="newTicket.quantity" type="number" class="w-full border rounded p-2 text-sm" placeholder="500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-500 mb-1">Price ($)</label>
+                                    <input x-model="newTicket.price" type="number" step="0.01" class="w-full border rounded p-2 text-sm" placeholder="10.00">
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <button @click="addTicket()" class="bg-ev-teal text-white text-xs font-bold py-2 px-4 rounded hover:bg-teal-600 transition">Save Ticket</button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <template x-for="(ticket, index) in tickets" :key="index">
+                                <div class="border rounded p-4 flex justify-between items-center bg-white hover:shadow-sm transition">
+                                    <div>
+                                        <div class="font-bold text-sm text-gray-800" x-text="ticket.name"></div>
+                                        <div class="text-xs text-gray-500">
+                                            <span x-text="ticket.quantity"></span> available • Online & On-site
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-4">
+                                        <div class="font-bold text-gray-700" x-text="'$' + ticket.price"></div>
+                                        <button @click="tickets.splice(index, 1)" class="text-gray-300 hover:text-red-400 transition" title="Delete Ticket">
+                                            <span class="material-icons">delete</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end mt-6 items-center gap-4">
+                         <button @click="skipStep()" class="text-gray-400 hover:text-gray-600 text-sm font-medium">Skip for now</button>
+                         <button @click="completeStep(7); nextStep()" class="btn-primary">Next</button>
+                    </div>
+                </div>
+
+                <div x-show="currentStep === 8" class="fade-in space-y-6 max-w-5xl mx-auto" x-cloak>
+                    <div class="text-center mb-8">
+                        <h1 class="text-3xl font-bold text-gray-800">Ready for Liftoff?</h1>
+                        <p class="text-gray-500">Let's review your event before going public.</p>
+                    </div>
+
+                    <div class="card bg-white p-8 rounded-lg max-w-xl mx-auto">
+                        <h3 class="font-bold text-lg mb-4 border-b pb-2">Pre-Flight Checklist</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center text-gray-700">
+                                    <span class="material-icons text-green-500 mr-2">check_circle</span> Stripe Connected
+                                </span>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Ready</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center text-gray-700">
+                                    <span class="material-icons text-green-500 mr-2">check_circle</span> Team Assigned
+                                </span>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Ready</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center text-gray-700">
+                                    <span class="material-icons text-green-500 mr-2">check_circle</span> Application Published
+                                </span>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Ready</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 bg-gray-50 p-4 rounded flex items-center justify-between border border-gray-200">
+                            <div>
+                                <span class="font-bold text-sm text-gray-800">Sandbox Mode</span>
+                                <p class="text-xs text-gray-500">Submit test applications without polluting data.</p>
+                            </div>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="toggle" id="toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label for="toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 space-y-4">
+                            <button class="w-full bg-ev-orange text-white font-bold py-4 rounded-lg shadow-lg hover:bg-orange-600 transition transform hover:scale-105">
+                                LAUNCH EVENT
+                            </button>
+                            <button class="w-full text-gray-400 hover:text-gray-600 text-sm font-medium transition py-2">
+                                I'm not ready, go to event dashboard
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function onboardingApp() {
+            return {
+                currentStep: 0,
+                role: null,
+                showAveWarning: false,
+                stripeConnected: false,
+                selectedAppType: null,
+                uploadStatus: 'Drag & Drop CSV here',
+                fileUploaded: false,
+                eventData: { name: '', description: '', location: '' },
+                
+                // Past Events Data (For Clone Feature)
+                pastEvents: ['Fall Art Walk 2024', 'Holiday Market 2023', 'Summer Jazz 2023', 'Spring Fling 2022'],
+                selectedCloneEvent: '',
+
+                // Team State
+                newMemberEmail: '',
+                newMemberRole: 'Admin',
+                teamMembers: [],
+                
+                // Ticket State
+                tickets: [
+                    { name: 'General Admission', quantity: '1000', price: '15.00' },
+                    { name: 'VIP Weekend Pass', quantity: '100', price: '45.00' }
+                ],
+                showTicketForm: false,
+                newTicket: { name: '', quantity: '', price: '' },
+
+                // UPDATED STEP ORDER:
+                // 0:Account, 1:Event, 2:Team, 3:Finance, 4:Migration, 5:Apps, 6:Map, 7:Tickets, 8:Live
+                steps: [
+                    { label: 'Account Setup', icon: 'person', completed: false },
+                    { label: 'Event Creation', icon: 'event', completed: false },
+                    { label: 'Team & Roles', icon: 'groups', completed: false }, 
+                    { label: 'Financials', icon: 'payments', completed: false },
+                    { label: 'Migration', icon: 'cloud_upload', completed: false },
+                    { label: 'Applications', icon: 'assignment', completed: false },
+                    { label: 'Map', icon: 'map', completed: false },
+                    { label: 'Tickets', icon: 'confirmation_number', completed: false },
+                    { label: 'Go Live', icon: 'rocket_launch', completed: false }
+                ],
+                
+                // UPDATED APP TYPES LIST
+                appTypes: [
+                    { name: 'Food Vendor', icon: 'restaurant' },
+                    { name: 'Merch Vendor', icon: 'store' },
+                    { name: 'Artist', icon: 'palette' }, // Renamed
+                    { name: 'Volunteer', icon: 'volunteer_activism' },
+                    { name: 'Sponsor', icon: 'handshake' }, // Added
+                    { name: 'Other', icon: 'miscellaneous_services' } // Added
+                ],
+
+                nextStep() {
+                    if (this.currentStep < this.steps.length - 1) {
+                        this.currentStep++;
+                    }
+                },
+                
+                prevStep() {
+                    if (this.currentStep > 0) {
+                        this.currentStep--;
+                    }
+                },
+
+                completeStep(index) {
+                    this.steps[index].completed = true;
+                },
+                
+                skipStep() {
+                    this.completeStep(this.currentStep);
+                    this.nextStep();
+                },
+
+                calculateProgress() {
+                    const completed = this.steps.filter(s => s.completed).length;
+                    return Math.round((completed / this.steps.length) * 100);
+                },
+
+                // Simulated Async Actions
+                generateDescription() {
+                    this.eventData.description = "Loading evCopilot suggestions...";
+                    setTimeout(() => {
+                        this.eventData.description = "Join us for the Annual " + (this.eventData.name || "Event") + "! Experience the best local food, art, and music in the heart of " + (this.eventData.location || "the city") + ". A family-friendly gathering celebrating our vibrant community.";
+                    }, 1000);
+                },
+
+                connectStripe() {
+                    // Simulate popup delay
+                    setTimeout(() => {
+                        this.stripeConnected = true;
+                    }, 1500);
+                },
+
+                simulateUpload() {
+                    this.uploadStatus = "Uploading...";
+                    setTimeout(() => {
+                        this.uploadStatus = "vendor_list_2025.csv";
+                        this.fileUploaded = true;
+                    }, 1500);
+                },
+                
+                // Team Functions
+                addTeamMember() {
+                    if(this.newMemberEmail) {
+                        this.teamMembers.push({
+                            email: this.newMemberEmail,
+                            role: this.newMemberRole
+                        });
+                        this.newMemberEmail = ''; // Reset input
+                    }
+                },
+                
+                removeTeamMember(index) {
+                    this.teamMembers.splice(index, 1);
+                },
+
+                // Ticket Functions
+                addTicket() {
+                    if(this.newTicket.name && this.newTicket.price) {
+                        // Add copy of object to array
+                        this.tickets.push({ ...this.newTicket });
+                        // Reset form
+                        this.newTicket = { name: '', quantity: '', price: '' };
+                        this.showTicketForm = false;
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

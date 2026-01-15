@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventeny Account Setup (Updated)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ev: {
+                            teal: '#00b8b0',
+                            'teal-dark': '#009e97',
+                            orange: '#ff6f3c',
+                            'orange-dark': '#e65e2e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f8fafc; }
+        [x-cloak] { display: none !important; }
+        
+        /* Smooth Transitions */
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Custom Tooltip */
+        .tooltip { position: relative; display: inline-block; cursor: help; }
+        .tooltip .tooltip-text {
+            visibility: hidden; width: 200px; background-color: #333; color: #fff; text-align: center;
+            border-radius: 6px; padding: 8px; position: absolute; z-index: 1; bottom: 125%; 
+            left: 50%; margin-left: -100px; opacity: 0; transition: opacity 0.3s; font-size: 0.75rem; font-weight: normal;
+        }
+        .tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
+        
+        /* Form Focus States */
+        input:focus, select:focus, textarea:focus {
+            outline: none; border-color: #00b8b0; box-shadow: 0 0 0 3px rgba(0, 184, 176, 0.1);
+        }
+    </style>
+</head>
+<body x-data="onboardingFlow()" class="min-h-screen flex flex-col text-slate-800">
+
+    <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 md:px-12 fixed w-full top-0 z-50">
+        <div class="flex items-center">
+            <img src="Eventeny_logo_teal.png" alt="Eventeny Logo" class="h-10 w-auto">
+        </div>
+
+        <div x-show="step > 1" class="hidden md:flex items-center space-x-1" x-cloak>
+            <template x-for="(s, index) in steps" :key="index">
+                <div class="flex items-center">
+                    <div class="flex flex-col items-center w-24">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors duration-300"
+                             :class="step > (index + 1) ? 'bg-ev-teal text-white' : (step === (index + 1) ? 'border-2 border-ev-teal text-ev-teal' : 'border border-gray-200 text-gray-300')">
+                            <span x-show="step > (index + 1)" class="material-icons text-sm">check</span>
+                            <span x-show="step <= (index + 1)" x-text="index + 1"></span>
+                        </div>
+                        <span class="text-[10px] font-medium mt-1 uppercase tracking-wide" 
+                              :class="step === (index + 1) ? 'text-ev-teal' : 'text-gray-400'" x-text="s"></span>
+                    </div>
+                    <div x-show="index < steps.length - 1" class="w-12 h-[2px] mb-4" 
+                         :class="step > (index + 1) ? 'bg-ev-teal' : 'bg-gray-100'"></div>
+                </div>
+            </template>
+        </div>
+        
+        <div class="w-8"></div> </header>
+
+    <main class="flex-1 flex pt-16">
+        
+        <aside class="hidden lg:flex w-1/3 bg-slate-50 border-r border-slate-200 flex-col justify-center p-12 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-64 h-64 bg-ev-teal/5 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+            <div class="absolute bottom-0 right-0 w-96 h-96 bg-ev-orange/5 rounded-full translate-x-1/3 translate-y-1/3"></div>
+
+            <div class="relative z-10 text-center">
+                <div class="w-48 h-48 mx-auto mb-8 transition-all duration-500 transform hover:scale-105 flex items-center justify-center">
+                     
+                     <img x-show="step === 1" src="Evee Full Sitting.png" class="w-full h-full object-contain drop-shadow-xl" alt="Evee Welcome">
+                     
+                     <img x-show="step === 2" src="https://api.iconify.design/noto:envelope.svg" class="w-full h-full drop-shadow-xl" alt="Verify Email">
+                     <img x-show="step === 3" src="https://api.iconify.design/noto:office-building.svg" class="w-full h-full drop-shadow-xl" alt="Business Info">
+                     <img x-show="step === 4" src="https://api.iconify.design/noto:money-bag.svg" class="w-full h-full drop-shadow-xl" alt="Pricing">
+                     <img x-show="step >= 5" src="https://api.iconify.design/noto:rocket.svg" class="w-full h-full drop-shadow-xl" alt="Launch">
+                </div>
+
+                <h2 class="text-3xl font-bold text-slate-800 mb-4" x-text="sidebarContent[Math.min(step-1, 5)].title"></h2>
+                <p class="text-slate-600 text-lg leading-relaxed" x-text="sidebarContent[Math.min(step-1, 5)].desc"></p>
+                
+                <!--<div class="mt-12 flex items-center justify-center gap-2 text-slate-400 text-sm">
+                    <span class="material-icons text-base">lock</span> Secure 256-bit Encryption
+                </div>-->
+            </div>
+        </aside>
+
+        <div class="flex-1 bg-white p-8 md:p-12 overflow-y-auto w-full">
+            <div class="max-w-4xl mx-auto h-full flex flex-col justify-center"> <div x-show="step === 1" class="fade-in max-w-xl mx-auto">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-2">Create your account</h1>
+                    <p class="text-slate-500 mb-8">Start managing your events smarter today. No credit card required.</p>
+
+                    <form @submit.prevent="validateAndNext()">
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">First name</label>
+                                <input x-model="form.firstName" type="text" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="Mike" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Last name</label>
+                                <input x-model="form.lastName" type="text" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="Rettew" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Work Email</label>
+                            <input x-model="form.email" type="email" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="mike@eventeny.com" required>
+                        </div>
+
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                            <input x-model="form.password" type="password" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="••••••••" required>
+                            <p class="text-xs text-slate-400 mt-2">Must be at least 10 characters.</p>
+                        </div>
+
+                        <button type="submit" class="w-full bg-ev-teal text-white font-bold py-4 rounded-lg hover:bg-ev-teal-dark transition shadow-lg transform active:scale-95">
+                            Create Account
+                        </button>
+                    </form>
+
+                    <div class="mt-8 text-center border-t pt-6">
+                        <p class="text-sm text-slate-500 mb-4">Or sign up with</p>
+                        <div class="flex justify-center gap-4">
+                            <button class="border p-3 rounded-lg hover:bg-slate-50"><img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5 h-5"></button>
+                            <button class="border p-3 rounded-lg hover:bg-slate-50"><img src="https://www.svgrepo.com/show/448234/linkedin.svg" class="w-5 h-5"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="step === 2" class="fade-in text-center max-w-xl mx-auto" x-cloak>
+                    <div class="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <span class="material-icons text-3xl">mail</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-4">Check your email</h2>
+                    <p class="text-slate-500 mb-8 max-w-md mx-auto">
+                        We sent a verification code to <strong x-text="form.email"></strong>. 
+                        Enter it below to verify your identity.
+                    </p>
+
+                    <div class="flex justify-center gap-2 mb-8">
+                        <template x-for="i in 6">
+                            <input type="text" maxlength="1" class="w-12 h-14 text-center text-xl border-2 border-slate-200 rounded-lg focus:border-ev-teal focus:ring-0">
+                        </template>
+                    </div>
+
+                    <button @click="step = 3" class="w-full md:w-auto px-12 bg-ev-teal text-white font-bold py-3 rounded-lg hover:bg-ev-teal-dark transition">
+                        Verify Email
+                    </button>
+                    <p class="mt-6 text-sm text-slate-400 cursor-pointer hover:text-ev-teal">Resend code</p>
+                </div>
+
+                <div x-show="step === 3" class="fade-in max-w-xl mx-auto" x-cloak>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Tell us about your organization</h2>
+                    <p class="text-slate-500 mb-8">This helps us customize your event dashboard.</p>
+
+                    <div class="flex bg-slate-100 p-1 rounded-lg mb-8 w-fit">
+                        <button @click="isBusiness = true" :class="isBusiness ? 'bg-white shadow text-slate-800' : 'text-slate-500'" class="px-6 py-2 rounded-md text-sm font-medium transition">Business / Non-Profit</button>
+                        <button @click="isBusiness = false" :class="!isBusiness ? 'bg-white shadow text-slate-800' : 'text-slate-500'" class="px-6 py-2 rounded-md text-sm font-medium transition">Sole Proprietor</button>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div x-show="isBusiness">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">
+                                Legal Business Name 
+                                <div class="tooltip">
+                                    <span class="material-icons text-xs text-slate-400">help</span>
+                                    <span class="tooltip-text">Used for tax documents and Stripe verification.</span>
+                                </div>
+                            </label>
+                            <input type="text" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="Eventeny, Inc.">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Organization Address</label>
+                            <input type="text" class="w-full p-3 border border-slate-300 rounded-lg mb-3" placeholder="Street Address">
+                            <div class="grid grid-cols-2 gap-4">
+                                <input type="text" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="City">
+                                <input type="text" class="w-full p-3 border border-slate-300 rounded-lg" placeholder="Zip Code">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Event Category</label>
+                            <select class="w-full p-3 border border-slate-300 rounded-lg bg-white">
+                                <option>Select a category...</option>
+                                <option>Art Festival</option>
+                                <option>Music Festival</option>
+                                <option>Convention / Expo</option>
+                                <option>Farmers Market</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 flex justify-end">
+                        <button @click="step = 4" class="bg-ev-teal text-white font-bold py-3 px-8 rounded-lg hover:bg-ev-teal-dark flex items-center">
+                            Next Step <span class="material-icons ml-2">arrow_forward</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="step === 4" class="fade-in max-w-2xl mx-auto" x-cloak>
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold text-slate-800">Choose a plan</h2>
+                        <div class="inline-flex items-center mt-4 bg-slate-100 rounded-full p-1 border border-slate-200">
+                            <span class="px-4 py-1 rounded-full text-sm font-bold bg-white shadow text-slate-800">Annual (Save 33%)</span>
+                            <span class="px-4 py-1 rounded-full text-sm font-medium text-slate-500 cursor-pointer">Monthly</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                        <div class="border-2 border-slate-200 rounded-xl p-6 hover:border-ev-teal transition cursor-pointer relative group" @click="selectedPlan='basic'">
+                            <h3 class="font-bold text-lg">Basic</h3>
+                            <p class="text-3xl font-bold mt-2">$0 <span class="text-sm font-normal text-slate-500">/mo</span></p>
+                            <p class="text-sm text-slate-500 mt-2">Perfect for small, free events.</p>
+                            <ul class="mt-4 space-y-2 text-sm text-slate-600">
+                                <li class="flex items-center"><span class="material-icons text-green-500 text-sm mr-2">check</span> Unlimited Events</li>
+                                <li class="flex items-center"><span class="material-icons text-green-500 text-sm mr-2">check</span> Basic Ticketing</li>
+                            </ul>
+                            <div class="absolute bottom-4 right-4 text-ev-teal opacity-0 group-hover:opacity-100 transition">
+                                <span class="material-icons">radio_button_checked</span>
+                            </div>
+                        </div>
+
+                        <div class="border-2 border-ev-teal bg-teal-50 rounded-xl p-6 relative cursor-pointer shadow-md" @click="selectedPlan='pro'">
+                            <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-ev-orange text-white text-xs font-bold px-3 py-1 rounded-full">MOST POPULAR</div>
+                            <h3 class="font-bold text-lg text-ev-teal-dark">Pro</h3>
+                            <p class="text-3xl font-bold mt-2">$240 <span class="text-sm font-normal text-slate-500">/mo</span></p>
+                            <p class="text-sm text-slate-500 mt-2">For professional organizers.</p>
+                            <ul class="mt-4 space-y-2 text-sm text-slate-600">
+                                <li class="flex items-center"><span class="material-icons text-green-500 text-sm mr-2">check</span> Custom Maps</li>
+                                <li class="flex items-center"><span class="material-icons text-green-500 text-sm mr-2">check</span> Vendor Management</li>
+                                <li class="flex items-center"><span class="material-icons text-green-500 text-sm mr-2">check</span> Jury System</li>
+                            </ul>
+                            <div class="absolute bottom-4 right-4 text-ev-teal">
+                                <span class="material-icons">check_circle</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center border-t pt-6">
+                        <button @click="step = 3" class="text-slate-400 font-medium hover:text-slate-600">Back</button>
+                        <button @click="step = 5" class="bg-ev-teal text-white font-bold py-3 px-8 rounded-lg hover:bg-ev-teal-dark">
+                            Continue with <span x-text="selectedPlan === 'pro' ? 'Pro' : 'Basic'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="step === 5" class="fade-in max-w-xl mx-auto" x-cloak>
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 bg-purple-50 text-purple-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <span class="material-icons text-3xl">groups</span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-800">Don't plan alone</h2>
+                        <p class="text-slate-500">Invite your team now to collaborate on your first event.</p>
+                    </div>
+
+                    <div class="bg-slate-50 p-6 rounded-xl border border-slate-200 mb-8">
+                        <div class="flex gap-2 mb-4">
+                            <input type="email" class="flex-1 p-3 border border-slate-300 rounded-lg" placeholder="colleague@example.com">
+                            <select class="p-3 border border-slate-300 rounded-lg bg-white">
+                                <option>Admin</option>
+                                <option>Editor</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="email" class="flex-1 p-3 border border-slate-300 rounded-lg" placeholder="another@example.com">
+                            <select class="p-3 border border-slate-300 rounded-lg bg-white">
+                                <option>Admin</option>
+                                <option>Editor</option>
+                            </select>
+                        </div>
+                        <button class="text-ev-teal text-sm font-bold mt-4 flex items-center">
+                            <span class="material-icons text-sm mr-1">add</span> Add another
+                        </button>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <button @click="step = 6" class="text-slate-500 font-medium hover:text-slate-700">Skip for now</button>
+                        <button @click="step = 6" class="bg-ev-teal text-white font-bold py-3 px-8 rounded-lg hover:bg-ev-teal-dark">
+                            Send Invites & Continue
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="step === 6" class="fade-in w-full" x-cloak>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Set up Payouts</h2>
+                    <p class="text-slate-500 mb-8">Connect Stripe to receive money from ticket sales and vendor fees.</p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                        
+                        <div class="lg:col-span-2">
+                            <div class="border border-slate-200 rounded-xl p-8 text-center mb-6 hover:shadow-lg transition bg-white">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" class="h-10 mx-auto mb-6 opacity-80">
+                                <p class="text-sm text-slate-600 mb-8 max-w-sm mx-auto leading-relaxed">
+                                    We use Stripe for secure payments. We do not store your bank details. You will be redirected to Stripe to complete this process.
+                                </p>
+                                <button @click="showSuccess = true" class="w-full bg-[#635BFF] text-white font-bold py-4 rounded-lg hover:bg-[#524ac9] flex items-center justify-center text-lg shadow-md transform transition hover:scale-[1.01]">
+                                    Connect Stripe Account
+                                </button>
+                            </div>
+
+                            <div class="text-center">
+                                <button @click="showSuccess = true" class="text-slate-400 hover:text-slate-600 text-sm font-medium">Skip, I'll do this later</button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-1 bg-slate-50 border border-slate-200 rounded-xl p-6">
+                            <h3 class="font-bold text-slate-700 mb-4 flex items-center">
+                                <span class="material-icons text-slate-400 mr-2">checklist</span>
+                                What you'll need:
+                            </h3>
+                            <ul class="space-y-4 text-sm text-slate-600">
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Legal Business Name</strong><br><span class="text-xs text-slate-400">As it appears on tax docs</span></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>EIN / Tax ID</strong><br><span class="text-xs text-slate-400">Or SSN for Sole Proprietors</span></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Business Address</strong></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Bank Routing & Account #</strong><br><span class="text-xs text-slate-400">Where we send your money</span></span>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="material-icons text-green-500 text-sm mr-2 mt-0.5">check_circle</span>
+                                    <span><strong>Representative Info</strong><br><span class="text-xs text-slate-400">Last 4 of SSN & DOB</span></span>
+                                </li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <div x-show="showSuccess" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-[60] fade-in" x-cloak>
+        <div class="bg-white rounded-2xl shadow-2xl p-10 max-w-md w-full text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-ev-teal via-ev-orange to-ev-teal"></div>
+            
+            <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span class="material-icons text-5xl text-green-500">celebration</span>
+            </div>
+            
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">You're all set!</h2>
+            <p class="text-slate-600 mb-8">
+                Your account is ready. Let's create your first event and start outfoxing the chaos.
+            </p>
+            
+            <a href="event-creation-wizard.html" class="block w-full bg-ev-teal text-white font-bold py-4 rounded-xl shadow-lg hover:bg-ev-teal-dark transition transform hover:scale-[1.02] active:scale-95">
+                Create My First Event
+            </a>
+        </div>
+    </div>
+
+    <script>
+        function onboardingFlow() {
+            return {
+                step: 1,
+                form: { firstName: '', lastName: '', email: '', password: '' },
+                isBusiness: true,
+                selectedPlan: 'pro',
+                showSuccess: false,
+                
+                // Sidebar Dynamic Content
+                steps: ['Verify', 'Profile', 'Plan', 'Team', 'Payout'],
+                sidebarContent: [
+                    { title: "Welcome to Eventeny!", desc: "Join 1,000+ of organizers saving 20+ hours a week on event management and administration." },
+                    { title: "Security First", desc: "We take security seriously. verifying your email helps us keep spammers out of your events." },
+                    { title: "Tell us about you", desc: "Whether you run a massive expo or a local market, we customize your dashboard to fit your needs." },
+                    { title: "Transparent Pricing", desc: "No hidden fees. Change plans or cancel anytime. We only succeed when you do." },
+                    { title: "Better Together", desc: "Event planning is a team sport. Invite your staff now to delegate tasks early." },
+                    { title: "Fast Payouts", desc: "Get money directly to your bank account on a rolling basis. No waiting until after the event." }
+                ],
+
+                validateAndNext() {
+                    // Simulate validation
+                    if(this.form.email && this.form.password.length >= 10) {
+                        this.step = 2;
+                    } else {
+                        alert("Please fill out all fields. Password must be 10+ chars.");
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
